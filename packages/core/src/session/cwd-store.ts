@@ -1,6 +1,6 @@
 export * as SessionCwdStore from "./cwd-store.js"
 
-import { eq } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 import { Effect, Option, Schema } from "effect"
 import type { Database } from "../database/database.js"
 import { Environment } from "../environment/index.js"
@@ -59,7 +59,7 @@ export const write = Effect.fn("SessionCwd.write")(function* (
   if (existing.cwd?.absolute === cwd?.absolute && existing.cwd?.environment.id === cwd?.environment.id) return
   yield* db
     .update(SessionTable)
-    .set({ metadata: writeStored(row.metadata, cwd) })
+    .set({ metadata: writeStored(row.metadata, cwd), time_updated: sql`${SessionTable.time_updated}` })
     .where(eq(SessionTable.id, sessionID))
     .run()
     .pipe(Effect.orDie)

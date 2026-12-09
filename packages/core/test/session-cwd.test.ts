@@ -112,6 +112,35 @@ describe("Session cwd", () => {
     }),
   )
 
+  state.effect("preserves session recency when changing the cwd", () =>
+    Effect.gen(function* () {
+      const sessions = yield* Session.Service
+      const db = (yield* Database.Service).db
+      const created = yield* sessions.create({ location: local, metadata: { source: "test" } })
+      yield* db
+        .update(SessionTable)
+        .set({ time_updated: 1 })
+        .where(eq(SessionTable.id, created.id))
+        .run()
+        .pipe(Effect.orDie)
+      const stored = () =>
+        db
+          .select({ updated: SessionTable.time_updated, metadata: SessionTable.metadata })
+          .from(SessionTable)
+          .where(eq(SessionTable.id, created.id))
+          .get()
+          .pipe(Effect.orDie)
+
+      yield* sessions.setCwd({ sessionID: created.id, cwd: gpuCwd })
+      expect(yield* sessions.cwd(created.id)).toEqual(gpuCwd)
+      expect(yield* stored()).toEqual({ updated: 1, metadata: { source: "test", $opencode_experimental_cwd: gpuCwd } })
+
+      yield* sessions.setCwd({ sessionID: created.id, cwd: undefined })
+      expect(yield* sessions.cwd(created.id)).toBeUndefined()
+      expect(yield* stored()).toEqual({ updated: 1, metadata: { source: "test" } })
+    }),
+  )
+
   state.effect("lets a child inherit its parent's cwd, and overrides it when given one", () =>
     Effect.gen(function* () {
       const sessions = yield* Session.Service
