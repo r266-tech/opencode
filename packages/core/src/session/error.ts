@@ -78,7 +78,11 @@ export class SyntheticConflictError extends Schema.TaggedError<SyntheticConflict
     sessionID: SessionSchema.ID,
     inputID: SessionMessage.ID,
   },
-) {}
+) {
+  override get message() {
+    return `Cannot admit synthetic input ${this.inputID} to session ${this.sessionID}: ID already in use`
+  }
+}
 
 export class AttachmentError extends Schema.TaggedError<AttachmentError>()("Session.AttachmentError", {
   uri: Schema.String,
